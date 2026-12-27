@@ -139,23 +139,24 @@ def _height_cm(s: pd.Series) -> pd.Series:
 
 
 KEEP = ["season", "player_id", "player", "clubs", "n_clubs", "league", "nation", "pos", "age", "born",
-        "minutes", "exposure", "role", "role_source", "height_cm", "foot", "value_eur", "contract_end",
-        "top_speed", "xg_source"]
+        "minutes", "exposure", "role", "role_source", "height_cm", "foot", "tm_id", "value_eur", "value_date",
+        "contract", "contract_asof", "club_now", "top_speed", "xg_source"]
 
 
 def build(force: bool = False) -> tuple[pd.DataFrame, dict]:
-    from . import ea
+    from . import ea, market
     from .roles import assign_roles
 
     raw = load_master(force)
     df, audit = one_row_per_season(raw)
     df, audit["ea_join"] = ea.attach(df, force)
+    df, audit["market_join"] = market.attach(df, force)
     df = add_metrics(df)
     df["league"] = df.league.map(C.LEAGUES)
-    df["height_cm"] = _height_cm(df.ea_height)
-    df["foot"] = df.ea_foot
-    df["value_eur"] = df.ea_value_eur
-    df["contract_end"] = df.ea_contract_end
+    df["height_cm"] = df.tm_height_cm.fillna(_height_cm(df.ea_height))
+    df["foot"] = df.tm_foot.map({"left": "Left", "right": "Right"}).fillna(df.ea_foot)
+    for c in ("value_eur", "value_date", "contract", "contract_asof"):
+        df[c] = df["tm_" + c]
     df["top_speed"] = df.ss_topSpeed
     df["role_label"] = df.ea_best_position.map(ROLE_OF)
     df, role_report = assign_roles(df)

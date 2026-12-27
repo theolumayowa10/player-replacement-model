@@ -20,7 +20,7 @@ def _print_result(r: dict) -> None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(prog="scout", description="AI player scout")
+    ap = argparse.ArgumentParser(prog="scout", description="Player replacement model")
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build", help="download data, train, evaluate and write the web data")
     b.add_argument("--refresh", action="store_true", help="download the sources again")
@@ -40,6 +40,7 @@ def main() -> int:
         eng = Engine.load(rebuild=True)
         reports = {
             "similarity": similarity.evaluate(df), "projection": eng.projector.report,
+            "transfers": eng.transfer_report, "contracts": eng.contract_report,
             "forward": forward.evaluate(df, eng.projector, force=args.refresh),
             "ai": {"briefs": evals.eval_briefs(eng), "grounding": evals.eval_grounding(eng)},
             "data": json.loads((C.REPORTS / "data_audit.json").read_text()),

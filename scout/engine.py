@@ -12,9 +12,13 @@ from rapidfuzz import fuzz
 
 from . import config as C
 from . import data
+from .contracts import FeeModel
+from .contracts import build as study_contracts
 from .data import norm_name
-from .projection import TARGETS, Projector
+from .projection import TARGETS, Projector, scale
 from .similarity import SimilarityModel
+from .transfers import MoveModel
+from .transfers import evaluate as test_transfers
 
 
 class Brief(BaseModel):
@@ -26,13 +30,15 @@ class Brief(BaseModel):
     leagues: list[str] = Field(default_factory=list, description="Leagues to search. Empty means all five.")
     min_age: int | None = None
     max_age: int | None = None
-    max_value_m: float | None = Field(None, description="Upper limit in millions of euros.")
+    max_value_m: float | None = Field(None, description="Upper limit on market value, in millions of euros.")
     min_height_cm: int | None = None
     foot: str | None = Field(None, description="Left or Right")
     contract_until: int | None = Field(None, description="Contract ends in this year or earlier.")
+    available: bool = Field(False, description="Leave out players known to have joined a new club since last season.")
     min_minutes: int = C.MIN_MINUTES
     exclude_clubs: list[str] = Field(default_factory=list)
     like_player: int | None = Field(None, description="player_id of a player to resemble")
+    for_club: str | None = Field(None, description="Club he would join. Projections are adjusted for it.")
     priorities: dict[str, int] = Field(default_factory=dict, description="Metric key to weight, 1 to 3")
     limit: int = Field(8, ge=1, le=25)
 
@@ -78,6 +84,23 @@ DEFAULT_PRIORITIES = {
 }
 
 
+NO_CLUB = "Without Club"
+
+
+def percentiles(level: pd.DataFrame, role: pd.Series) -> pd.DataFrame:
+    """Percentile within role, turned so that high is always good."""
+    out = pd.DataFrame(index=level.index)
+    for k in level.columns:
+        signed = level[k] if C.BY_KEY[k].higher_is_better else -level[k]
+        out[k] = (signed.groupby(role).rank(pct=True) * 100).round()
+    return out
+
+
+def _money(eur: float) -> float:
+    m = eur / 1e6
+    return round(m) if m >= 10 else round(m, 1)
+
+
 @dataclass
 class Engine:
     players: pd.DataFrame  # latest season, one row per player
@@ -86,6 +109,9 @@ class Engine:
     proj: pd.DataFrame
     sim: SimilarityModel
     projector: Projector
+    move: MoveModel
+    transfer_report: dict
+    contract_report: dict
 
     # --- building -----------------------------------------------------------------------------
     @classmethod
@@ -96,11 +122,41 @@ class Engine:
         proj = projector.predict(players)
         level = players[C.STYLE].astype(float).copy()
         level[TARGETS] = proj[TARGETS]
-        pct = pd.DataFrame(index=players.index)
-        for m in C.METRICS:
-            signed = level[m.key] if m.higher_is_better else -level[m.key]
-            pct[m.key] = (signed.groupby(players.role).rank(pct=True) * 100).round()
-        return cls(players, level, pct, proj, sim, projector)
+        report = test_transfers(df, projector.chosen, projector.floor)
+        move = MoveModel.fit(df, projector.chosen, report)
+        fees, contracts = study_contracts()
+        players = cls.add_contracts(players, fees)
+        return cls(players, level, percentiles(level, players.role), proj, sim, projector, move, report, contracts)
+
+    @staticmethod
+    def add_contracts(p: pd.DataFrame, fees: FeeModel) -> pd.DataFrame:
+        """Contract state today, and the fee that value, age and contract length point to."""
+        today = pd.Timestamp(C.TODAY)
+        ends = pd.to_datetime(p.contract)
+        free = p.club_now.eq(NO_CLUB).fillna(False).astype(bool)
+        p = p.assign(years_left=((ends - today).dt.days / 365.25).round(1),
+                     contract_state=np.select([free, ends.isna(), ends < today], ["free", "unknown", "ended"], "current"),
+                     contract_end=ends.dt.year.where(~free, int(C.TM_CONTRACTS_ASOF[:4])))
+        p.loc[p.contract_state != "current", "years_left"] = np.nan
+        p[["fee", "fee_lo", "fee_hi"]] = np.nan
+        ok = p.years_left.notna() & p.value_eur.gt(0)
+        p.loc[ok, ["fee", "fee_lo", "fee_hi"]] = fees.predict(C.AGE_YEAR - p.born[ok], p.value_eur[ok], p.years_left[ok])
+        return p
+
+    def at_club(self, club: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Projections and percentiles if every player joined `club`."""
+        if club not in self.move.style.league.index:
+            raise KeyError(f"{club} was not in the top five leagues in {C.LATEST}.")
+        shift = self.move.shift(self.players, club)
+        proj = pd.DataFrame(index=self.players.index)
+        stays = self.players.clubs.str.split(" / ").str[0] == club
+        for t in TARGETS:
+            p = np.maximum(self.proj[t] + shift[t], 0)
+            w = np.where(stays, self.projector.width[t], self.move.width[t]) * scale(p, self.projector.floor[t])
+            proj[t], proj[t + "_lo"], proj[t + "_hi"] = p, np.maximum(p - w, 0), p + w
+        pct = self.pct.copy()
+        pct[TARGETS] = percentiles(proj[TARGETS], self.players.role)
+        return proj, pct
 
     @classmethod
     def load(cls, rebuild: bool = False) -> "Engine":
@@ -140,23 +196,28 @@ class Engine:
             "id": int(r.player_id), "name": r.player, "clubs": r.clubs, "league": r.league,
             "role": r.role, "role_source": r.role_source, "age": int(C.AGE_YEAR - r.born), "minutes": int(r.minutes),
             "value_m": opt(r.value_eur, lambda v: round(float(v) / 1e6, 1)), "contract_end": opt(r.contract_end),
+            "value_date": opt(r.value_date, str), "contract_date": opt(r.contract, str),
+            "contract_state": r.contract_state, "years_left": opt(r.years_left, float),
+            "fee_m": None if pd.isna(r.fee) else [_money(x) for x in (r.fee, r.fee_lo, r.fee_hi)],
+            "club_now": opt(r.club_now, str),
             "height_cm": opt(r.height_cm), "foot": opt(r.foot, str),
         }
 
-    def stats(self, i: int, keys: list[str] | None = None) -> dict:
+    def stats(self, i: int, keys: list[str] | None = None, view=None) -> dict:
+        proj, pct = view or (self.proj, self.pct)
         out = {}
         for k in keys or C.STYLE:
             v = self.players.at[i, k]
             if pd.isna(v):
                 continue
-            out[k] = {"value": round(float(v), 4), "pct": int(self.pct.at[i, k])}
+            out[k] = {"value": round(float(v), 4), "pct": int(pct.at[i, k])}
             if k in TARGETS:
-                out[k]["next"] = [round(float(self.proj.at[i, c]), 3) for c in (k, k + "_lo", k + "_hi")]
+                out[k]["next"] = [round(float(proj.at[i, c]), 3) for c in (k, k + "_lo", k + "_hi")]
         return out
 
-    def profile(self, player_id: int) -> dict:
+    def profile(self, player_id: int, for_club: str | None = None) -> dict:
         i = self.row(player_id)
-        return {**self.card(i), "stats": self.stats(i)}
+        return {**self.card(i), "stats": self.stats(i, view=self.at_club(for_club) if for_club else None)}
 
     # --- search -------------------------------------------------------------------------------
     def search(self, brief: Brief) -> dict:
@@ -164,6 +225,7 @@ class Engine:
         like = self.row(brief.like_player) if brief.like_player is not None else None
         role = brief.role or (p.role[like] if like is not None else None)
         age = C.AGE_YEAR - p.born
+        view = self.at_club(brief.for_club) if brief.for_club else (self.proj, self.pct)
         steps = []  # how many players each filter leaves
 
         keep = pd.Series(True, index=p.index)
@@ -196,15 +258,22 @@ class Engine:
         if brief.exclude_clubs:
             bad = {norm_name(c) for c in brief.exclude_clubs}
             cut("Excluded clubs", ~p.clubs.map(lambda s: any(norm_name(x) in bad for x in s.split(" / "))))
+        if brief.available:
+            cut("Has not changed club since", p.club_now.isna() | p.contract_state.eq("free"))
+        if brief.for_club:
+            there = p.clubs.map(lambda s: brief.for_club in s.split(" / ")) | p.club_now.eq(brief.for_club).fillna(False)
+            cut(f"Not already at {brief.for_club}", ~there.astype(bool))
         if like is not None:
             keep[like] = False
 
-        weights = brief.priorities or ({} if like is not None else DEFAULT_PRIORITIES.get(role or "", {}))
+        # A plain "plays like" search is about style alone. A replacement also has to produce.
+        defaults = DEFAULT_PRIORITIES.get(role or "", {}) if like is None or brief.for_club else {}
+        weights = brief.priorities or defaults
         parts = []
         fit = sim = None
         if weights:
             w = pd.Series(weights, dtype=float)
-            sub = self.pct[list(w.index)]
+            sub = view[1][list(w.index)]
             fit = sub.fillna(50).mul(w).sum(axis=1) / w.sum()
             parts.append(fit)
         if like is not None:
@@ -216,9 +285,11 @@ class Engine:
         show = list(weights) or DEFAULT_PRIORITIES.get(role or "", {"npxg": 1, "xa": 1})
         results = []
         for i in order:
-            r = {**self.card(i), "score": round(float(score[i]), 1), "stats": self.stats(i, list(show))}
+            r = {**self.card(i), "score": round(float(score[i]), 1), "stats": self.stats(i, list(show), view)}
             if sim is not None:
                 r["similarity"] = int(round(float(sim[i])))
+            if fit is not None:
+                r["output"] = int(round(float(fit[i])))
             results.append(r)
         return {"matching": int(keep.sum()), "pool": len(p), "steps": steps, "weights": dict(weights),
                 "used_default_priorities": not brief.priorities and bool(weights), "results": results}

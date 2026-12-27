@@ -1,6 +1,9 @@
 // The same search, similarity and figure check as the Python package, for running without a server.
 // tests/test_web.py compares the two.
 
+const CARD_FIELDS = ['id', 'name', 'clubs', 'league', 'role', 'role_source', 'age', 'minutes', 'value_m', 'contract_end',
+  'value_date', 'contract_date', 'contract_state', 'years_left', 'fee_m', 'club_now', 'height_cm', 'foot'];
+
 export function makeEngine(D) {
   const M = Object.fromEntries(D.metrics.map((m, i) => [m.key, { ...m, i }]));
   const byId = new Map(D.players.map(p => [p.id, p]));
@@ -11,24 +14,56 @@ export function makeEngine(D) {
   const ordinal = n => n + (n % 100 >= 10 && n % 100 <= 20 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
 
   function card(p) {
-    const { id, name, clubs, league, role, role_source, age, minutes, value_m, contract_end, height_cm, foot } = p;
-    return { id, name, clubs, league, role, role_source, age, minutes, value_m, contract_end, height_cm, foot };
+    return Object.fromEntries(CARD_FIELDS.map(k => [k, p[k]]));
   }
-  function stats(p, keys) {
+  // --- moving to a club: projection + club style gap + league shift, as in scout/transfers.py ---
+  const halfEven = x => { const f = Math.floor(x), d = x - f; return Math.abs(d - .5) < 1e-9 ? f + (f % 2) : Math.round(x); };
+  const views = new Map();
+  function atClub(club) {
+    const V = D.move, dest = V.clubs[club];
+    if (!dest) throw new Error(`${club} was not in the top five leagues in ${D.season}.`);
+    if (views.has(club)) return views.get(club);
+    const n = new Map(), p = new Map();
+    for (const q of D.players) {
+      const stays = q.clubs.split(' / ')[0] === club;
+      n.set(q.id, D.targets.map((_, t) => {
+        const m = Math.max(0, q.n[t][0] + V.carry[t] * (dest.e[t] - q.o[t]) + V.league[dest.league][t] - V.league[q.league][t]);
+        const w = (stays ? V.stay_width[t] : V.width[t]) * Math.sqrt(Math.max(m, V.floor[t]));
+        return [m, Math.max(0, m - w), m + w];
+      }));
+      p.set(q.id, q.p.slice());
+    }
+    for (const role of Object.keys(D.roles)) {
+      const g = D.players.filter(q => q.role === role);
+      D.targets.forEach((k, t) => {
+        const sorted = g.map(q => n.get(q.id)[t][0]).sort((a, b) => a - b);
+        for (const q of g) {
+          const v = n.get(q.id)[t][0], first = sorted.indexOf(v), last = sorted.lastIndexOf(v);
+          p.get(q.id)[M[k].i] = halfEven((first + last + 2) / 2 / g.length * 100);
+        }
+      });
+    }
+    const view = { n: q => n.get(q.id), p: q => p.get(q.id) };
+    views.set(club, view);
+    return view;
+  }
+  const plain = { n: q => q.n, p: q => q.p };
+
+  function stats(p, keys, view = plain) {
     const out = {};
     for (const k of keys || Object.keys(M)) {
       const i = M[k].i;
       if (p.v[i] == null) continue;
-      out[k] = { value: p.v[i], pct: p.p[i] };
+      out[k] = { value: p.v[i], pct: view.p(p)[i] };
       const t = D.targets.indexOf(k);
-      if (t >= 0) out[k].next = p.n[t];
+      if (t >= 0) out[k].next = view.n(p)[t];
     }
     return out;
   }
-  const profile = id => {
+  const profile = (id, club) => {
     const p = byId.get(id);
     if (!p) throw new Error(`No player with id ${id} played ${D.min_minutes}+ minutes in ${D.season}.`);
-    return { ...card(p), stats: stats(p) };
+    return { ...card(p), stats: stats(p, null, club ? atClub(club) : plain) };
   };
 
   function find(q, limit = 6) {
@@ -87,25 +122,29 @@ export function makeEngine(D) {
       const bad = new Set(b.exclude_clubs.map(norm));
       cut('Excluded clubs', p => !p.clubs.split(' / ').some(c => bad.has(norm(c))));
     }
+    const view = b.for_club ? atClub(b.for_club) : plain;
+    if (b.available) cut('Has not changed club since', p => p.club_now == null || p.contract_state === 'free');
+    if (b.for_club) cut(`Not already at ${b.for_club}`, p => !p.clubs.split(' / ').includes(b.for_club) && p.club_now !== b.for_club);
     if (like) keep = keep.filter(p => p !== like);
 
     const own = Object.keys(b.priorities || {}).length > 0;
-    const weights = own ? b.priorities : like ? {} : D.defaults[role] || {};
+    const weights = own ? b.priorities : like && !b.for_club ? {} : D.defaults[role] || {};
     const W = Object.entries(weights), total = W.reduce((s, [, w]) => s + w, 0);
     const scored = keep.map(p => {
       const parts = [];
-      if (W.length) parts.push(W.reduce((s, [k, w]) => s + (p.p[M[k].i] ?? 50) * w, 0) / total);
+      const out = W.length ? W.reduce((s, [k, w]) => s + (view.p(p)[M[k].i] ?? 50) * w, 0) / total : null;
+      if (W.length) parts.push(out);
       const sim = like ? similarity(p, like) : null;
       if (like) parts.push(sim);
-      return { p, sim, s: parts.length ? parts.reduce((x, y) => x + y, 0) / parts.length : p.minutes / 100 };
+      return { p, sim, out, s: parts.length ? parts.reduce((x, y) => x + y, 0) / parts.length : p.minutes / 100 };
     }).sort((x, y) => y.s - x.s || x.p.id - y.p.id);
     const show = W.length ? Object.keys(weights) : Object.keys(D.defaults[role] || { npxg: 1, xa: 1 });
     return {
       matching: keep.length, pool: D.players.length, steps, weights, role,
       used_default_priorities: !own && W.length > 0,
-      results: scored.slice(0, b.limit || 8).map(({ p, s, sim }) => ({
-        ...card(p), score: Math.round(s * 10) / 10, stats: stats(p, show),
-        ...(like ? { similarity: Math.round(sim) } : {}),
+      results: scored.slice(0, b.limit || 8).map(({ p, s, sim, out }) => ({
+        ...card(p), score: Math.round(s * 10) / 10, stats: stats(p, show, view),
+        ...(like ? { similarity: Math.round(sim) } : {}), ...(out != null ? { output: Math.round(out) } : {}),
       })),
     };
   }
@@ -172,5 +211,5 @@ export function makeEngine(D) {
   }
   const render = (t, ev) => t.replace(REF, (_, id, key, part) => ev.value(+id, key, part));
 
-  return { D, M, byId, card, stats, profile, find, search, similarity, fmt, ordinal, Evidence, check, checkReport, render };
+  return { atClub, D, M, byId, card, stats, profile, find, search, similarity, fmt, ordinal, Evidence, check, checkReport, render };
 }

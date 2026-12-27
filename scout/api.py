@@ -20,7 +20,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="AI player scout", description=about, lifespan=lifespan)
+app = FastAPI(title="Player replacement model", description=about, lifespan=lifespan)
 
 
 class Ask(BaseModel):
@@ -35,6 +35,14 @@ def health(req: Request) -> dict:
 @app.post("/api/scout")
 def scout(ask: Ask, req: Request) -> dict:
     return agent.scout(ask.text, req.app.state.engine)
+
+
+@app.post("/api/report")
+def report(brief: Brief, req: Request) -> dict:
+    try:
+        return agent.write_up(brief, req.app.state.engine)
+    except KeyError as e:
+        raise HTTPException(404, e.args[0]) from e
 
 
 @app.post("/api/search")

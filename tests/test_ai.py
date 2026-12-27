@@ -121,4 +121,13 @@ def test_api(eng, monkeypatch):
         assert r["mode"] == "template" and r["report"]["picks"]
         assert c.post("/api/search", json={"role": "GK"}).status_code == 422
         assert c.get("/api/players/1").status_code == 404
-        assert "AI player scout" in c.get("/").text
+        assert "Player replacement model" in c.get("/").text
+
+
+def test_write_up_keeps_the_model_ranking(eng):
+    from scout.engine import Brief
+
+    b = Brief(like_player=eng.find("Bukayo Saka")[0]["id"], for_club="Arsenal", max_value_m=60)
+    r = agent.write_up(b, eng, use_llm=False)
+    assert [p["player_id"] for p in r["report"]["picks"]] == [x["id"] for x in eng.search(b)["results"][:5]]
+    assert all("Arsenal" not in x["clubs"] for x in r["search"]["results"])

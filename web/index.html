@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>AI player scout</title>
-<meta name="claude:search" content="A football scouting tool. Describe a player in plain English or set filters, and it ranks outfield players from Europe's top five leagues in 2025/26, shows percentiles, projections and similar players, and has Claude write a shortlist report whose figures are checked against the data. Deep green and white, with a map of playing styles.">
+<title>Player replacement model</title>
+<meta name="claude:search" content="A football recruitment tool. Pick a club and the player leaving, and a model ranks replacements from Europe's top five leagues by playing style and projected output at that club, with Transfermarkt values, contract length and a likely fee range. Backtested on real transfers. Deep green and white, with a map of playing styles.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c4a36'/%3E%3Ccircle cx='14' cy='14' r='7' fill='none' stroke='%23ffd23f' stroke-width='3'/%3E%3Cpath d='M19 19l7 7' stroke='%23ffd23f' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
@@ -27,13 +27,10 @@ p{margin:0}a{color:inherit}
 label{display:block;font-size:14px;font-weight:600}
 input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
 input,select,textarea{width:100%;min-height:44px;padding:8px 11px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
-.top textarea{border-color:transparent;min-height:84px;resize:vertical;display:block}
 button{min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
 button:disabled{opacity:.55;cursor:default}
 :focus-visible{outline:3px solid var(--hit);outline-offset:2px}
 .go{background:var(--hit);border-color:var(--hit);color:#1b1a08}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-.eg button{background:transparent;border-color:#ffffff55;color:var(--on);font-weight:500;font-size:14px;text-align:left}
 .note{font-size:14px;color:var(--mute)}.top .note{color:var(--on2)}
 .map{position:relative;background:var(--pitch2);border-radius:8px;min-height:400px;overflow:hidden}
 .map canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -41,25 +38,39 @@ button:disabled{opacity:.55;cursor:default}
 .tool{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(20px,3vw,44px)}
 .filters{display:grid;gap:13px;align-content:start}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.pris{display:grid;gap:6px}.pri{display:grid;grid-template-columns:minmax(0,1fr) 92px 44px;gap:6px;align-items:center;font-size:14px}
+.pris{display:grid;gap:6px}.pri{display:grid;grid-template-columns:minmax(0,1fr) 118px 44px;gap:6px;align-items:center;font-size:14px}
 .pri select{margin:0}.pri button{padding:0}
 .sug{position:relative}.sug ul{position:absolute;z-index:5;left:0;right:0;top:100%;margin:2px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #0003}
 .sug li button{width:100%;border:0;text-align:left;font-weight:500;padding:6px 8px}
 .steps{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute);margin:6px 0 14px}
 .steps b{color:var(--ink)}
 .list{display:grid;gap:0;border-top:1px solid var(--line)}
-.pl{display:grid;grid-template-columns:52px minmax(0,1.3fr) minmax(0,1fr);gap:4px 14px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 8px;background:none;font-weight:400}
+.pl,.hd{display:grid;grid-template-columns:46px minmax(0,1.7fr) minmax(0,.9fr) minmax(0,1.1fr) minmax(0,1fr);gap:4px 14px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 8px;background:none;font-weight:400}
 .pl:hover{background:var(--soft)}.pl[aria-expanded=true]{background:var(--soft)}
 .pl .sc{font:700 28px/1 "Barlow Condensed",sans-serif}
 .pl .nm{font-weight:600;font-size:17px;display:block}.pl small{color:var(--mute);font-size:14px}
-.mini{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.hd{padding:0 8px 6px;font-size:14px;color:var(--mute)}
+.pl>span>b{display:block;font-weight:600;font-variant-numeric:tabular-nums}
+.pl small{display:block;line-height:1.35}
+.gone{border-top:1px solid #ffffff33;margin-top:18px;padding-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 18px}
+.gone b{display:block;font-size:19px;line-height:1.25}.gone span{font-size:14px;color:var(--on2);display:block}
+.top .two{align-items:end;max-width:560px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px}.chk input{width:20px;min-height:20px;height:20px;margin:0;flex:none;accent-color:var(--bar)}
+.bar2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:start}
+.vs{display:grid;gap:6px;font-size:14px;margin-top:8px}.vs>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) 64px 64px;gap:4px 14px;align-items:center}
+.vs b,.vs span.r{text-align:right;font-variant-numeric:tabular-nums}
+.money{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 34px;margin-bottom:20px}
+.det h4{margin:0 0 4px;font-size:17px}
+.ci{display:grid;grid-template-columns:104px minmax(0,1fr) 104px;gap:8px 10px;font-size:14px;align-items:center}
+.ci .ax{position:relative;height:18px;background:linear-gradient(var(--line),var(--line)) var(--z)/1px 100% no-repeat}
+.ci .ax i{position:absolute;top:8px;height:2px;background:var(--mute)}.ci .ax b{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--mute)}
+.ci .sure i,.ci .sure b{background:var(--bar)}.ci>span:last-child,.ci>span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
 .bar{display:block;height:8px;border-radius:4px;background:var(--track);overflow:hidden}.bar i{display:block;height:100%;background:var(--bar)}.bar i.lo{background:var(--low)}
 .det{padding:18px 8px 26px;border-bottom:1px solid var(--line);background:var(--soft)}
 .groups{columns:3 230px;column-gap:30px;margin-top:14px}.groups>div{break-inside:avoid;margin-bottom:16px}
 .groups h4{margin:0 0 6px;font-size:16px}
 .st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;font-size:14px;margin-bottom:7px}.st .bar{grid-column:1/-1}
 .st b{font-weight:600;font-variant-numeric:tabular-nums}
-.pj{display:grid;grid-template-columns:minmax(0,1.5fr) 56px minmax(0,1.6fr);gap:4px 12px;font-size:14px;align-items:center;margin-bottom:5px}
 .rng{position:relative;height:14px;background:var(--track);border-radius:4px}.rng i{position:absolute;top:0;bottom:0;background:var(--bar);opacity:.45;border-radius:4px}.rng b{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink)}.rng u{position:absolute;top:3px;width:8px;height:8px;margin-left:-4px;border-radius:50%;border:2px solid var(--low);background:var(--bg)}
 .sims{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sims button{font-size:14px;font-weight:500;padding:6px 11px}
 #report{border:2px solid var(--pitch2);border-radius:8px;padding:18px;margin-bottom:24px}
@@ -74,57 +85,54 @@ button:disabled{opacity:.55;cursor:default}
 .limits{columns:2 320px;column-gap:44px;padding-left:20px;margin:14px 0 0}.limits li{margin-bottom:8px;break-inside:avoid}
 [hidden]{display:none!important}
 @media(max-width:900px){.top .wrap,.tool{grid-template-columns:minmax(0,1fr)}.map{min-height:340px}.filters{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
-@media(max-width:560px){.pl{grid-template-columns:44px minmax(0,1fr)}.pl .mini{grid-column:2}.pj{grid-template-columns:minmax(0,1fr) 50px}.pj .rng{grid-column:1/-1}}
+@media(max-width:700px){.hd{display:none}.pl{grid-template-columns:40px repeat(3,minmax(0,1fr));align-items:start}.pl>span:nth-child(2){grid-column:2/-1}.pl>span:nth-child(3){grid-column:2}.vs{gap:12px}.vs>div{grid-template-columns:minmax(0,1fr) 56px 60px}.vs .rng{grid-column:1/-1;grid-row:2}.rngh{display:none}}
 </style>
 </head>
 <body>
 <header class="band top"><div class="wrap">
   <div>
-    <h1>AI player scout</h1>
-    <p class="lead">Describe the player you need. The shortlist comes from 2025/26 data on Europe's top five leagues, and every figure in the report is filled in from that data.</p>
-    <form id="ask-form">
-      <label for="ask">What are you looking for?</label>
-      <textarea id="ask" maxlength="1000">A creative winger who beats his man, 23 or under, worth no more than €40m</textarea>
-      <div class="row"><button class="go" id="ask-go" hidden>Ask Claude</button><span class="note" id="ask-note">Use the filters below to search.</span></div>
-      <div class="row eg" id="examples" hidden></div>
-    </form>
+    <h1>Player replacement model</h1>
+    <p class="lead">Pick a club and the player leaving. The model ranks replacements by how alike they play and what they should produce at that club, then shows value, contract and likely fee.</p>
+    <form class="two" id="who"><label>Club<select id="w-club"></select></label><label>Player leaving<select id="w-player"></select></label></form>
+    <div class="gone" id="gone"></div>
   </div>
-  <div class="map"><canvas id="map" role="img" aria-label="Map of playing styles with the shortlist highlighted"></canvas><p>Every dot is a player, and dots close together play alike. The shortlist is in yellow.</p></div>
+  <div class="map"><canvas id="map" role="img" aria-label="Map of playing styles with the shortlist highlighted"></canvas><p>Every dot is a player, and dots close together play alike. White is the player leaving, yellow is the shortlist.</p></div>
 </div></header>
 
 <main class="band"><div class="wrap tool">
   <form class="filters" id="filters" aria-label="Filters">
-    <label>Role<select id="f-role"></select></label>
-    <div class="sug"><label for="f-like">Plays like</label><input id="f-like" autocomplete="off" placeholder="Any player's name"><ul id="like-list" hidden></ul></div>
+    <div class="two"><label>Value up to, €m<input id="f-val" type="number" min="0" step="any" inputmode="decimal" placeholder="Any"></label><label>Age up to<input id="f-amax" type="number" min="15" max="45" inputmode="numeric" placeholder="Any"></label></div>
+    <label>Contract<select id="f-con"></select></label>
     <label>League<select id="f-league"></select></label>
-    <div class="two"><label>Age from<input id="f-amin" type="number" min="15" max="45" inputmode="numeric"></label><label>to<input id="f-amax" type="number" min="15" max="45" inputmode="numeric"></label></div>
-    <div class="two"><label>Value up to, €m<input id="f-val" type="number" min="0" step="any" inputmode="decimal"></label><label>Contract to<input id="f-con" type="number" min="2027" max="2035" inputmode="numeric" placeholder="Any"></label></div>
-    <div class="two"><label>Foot<select id="f-foot"><option value="">Either</option><option>Left</option><option>Right</option></select></label><label>Height from, cm<input id="f-ht" type="number" min="150" max="210" inputmode="numeric"></label></div>
-    <div><label for="f-add">Qualities that matter</label><select id="f-add"></select><div class="pris" id="pris" style="margin-top:8px"></div></div>
-    <button type="button" id="reset">Clear all</button>
+    <div class="two"><label>Foot<select id="f-foot"><option value="">Either</option><option>Left</option><option>Right</option></select></label><label>Height from, cm<input id="f-ht" type="number" min="150" max="210" inputmode="numeric" placeholder="Any"></label></div>
+    <label class="chk"><input type="checkbox" id="f-av"> Leave out players who joined a new club</label>
+    <div><label for="f-add">What he must produce</label><select id="f-add"></select><div class="pris" id="pris" style="margin-top:8px"></div></div>
+    <button type="button" id="reset">Reset filters</button>
   </form>
   <section aria-live="polite">
-    <div id="report" hidden></div>
-    <h2 id="count">Loading players</h2>
+    <div class="bar2"><h2 id="count">Loading players</h2><button type="button" id="write" hidden>Have Claude write this up</button></div>
+    <p class="note" id="write-note"></p>
     <div class="steps" id="steps"></div>
+    <div id="report" hidden></div>
+    <div class="hd" aria-hidden="true"><span>Fit</span><span>Player</span><span>Market value</span><span>Contract ends</span><span>Likely fee</span></div>
     <div class="list" id="list"></div>
-    <p class="note" style="margin-top:12px">Age is the age reached in 2026. Clubs are as of the 2025/26 season. Values are EA FC 26 estimates, not transfer fees.</p>
+    <p class="note" style="margin-top:12px" id="foot"></p>
   </section>
 </div></main>
 
 <section class="band proof"><div class="wrap">
-  <h2>How far to trust it</h2>
+  <h2>How it was tested</h2>
   <div class="cards" id="proof"></div>
   <h3 style="margin-top:32px">What it cannot tell you</h3>
   <ul class="limits">
-    <li>The rankings use the 2025/26 season. They do not know about this season's form, transfers or injuries.</li>
+    <li>A market value is Transfermarkt's published estimate. No public source can verify what a club would accept.</li>
+    <li>Outside the Premier League, most values are from May or June 2026 and contracts from July. A player may have signed a new deal or moved since.</li>
+    <li>Release clauses, options, wages and agent fees are not included, and any of them can change a price.</li>
+    <li>Rankings use the 2025/26 season. They do not know about this season's form or injuries.</li>
     <li>Goalkeepers and players under 900 minutes are left out.</li>
-    <li>Leagues are compared as they are. A winger's numbers may not carry over from Ligue 1 to the Premier League.</li>
-    <li>The figure check stops invented numbers. It cannot stop a true number being used to support a weak argument.</li>
-    <li>There is no video, wage, fitness or character information. Use the shortlist to decide who to watch.</li>
     <li>About one player in seven has a role inferred from his statistics, which matches the listed role about 85% of the time.</li>
   </ul>
-  <p class="note" style="margin-top:20px">Data: FBref, Understat, SofaScore and SoFIFA through m-mahadi's top-five dataset, and FPL Core Insights for the 2026/27 test. Each source keeps the rights to its data.</p>
+  <p class="note" style="margin-top:20px">Data: Transfermarkt through transfermarkt-datasets and pl-catalogue; FBref, Understat, SofaScore and SoFIFA through m-mahadi's top-five dataset; FIFA 15 to 22 squad files for past contracts. Each source keeps the rights to its data.</p>
 </div></section>
 <script type="module" src="app.js"></script>
 </body>

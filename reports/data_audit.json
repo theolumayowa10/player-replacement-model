@@ -19,6 +19,18 @@
     "published_join_disagreed": 16,
     "published_join_not_confirmed": 78
   },
+  "market_join": {
+    "players": 1896,
+    "matched": 1756,
+    "right_name_wrong_club": 11,
+    "shared_records_dropped": 0,
+    "contracts_blanked_club_out_of_date": 17,
+    "latest_players": 1396,
+    "latest_with_value": 1393,
+    "latest_with_contract": 1274,
+    "latest_value_from_october": 287,
+    "latest_since_moved": 225
+  },
   "roles": {
     "listed": 2373,
     "inferred": 406,

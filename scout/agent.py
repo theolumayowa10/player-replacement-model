@@ -29,6 +29,7 @@ How to work
 - If the request names a player to resemble or replace, call find_player first to get the id.
 - Turn the request into one search_players call. Use filters only for limits the person actually set. Use \
 priorities for the qualities they want.
+- If he would join a known club, set for_club. Projections are then adjusted for that club and league.
 - If nothing matches, loosen one limit, search again, and say in the summary what you loosened.
 - Look at get_profile for players you are seriously considering, so the concern you raise is a real one.
 - Finish by calling submit_report with three to five picks. If it returns problems, fix them and submit again.
@@ -41,7 +42,8 @@ the projection for next season with its likely range (only where the tool return
 {{{{id.similarity}}}}.
 - Only use figures a tool returned to you. Percentiles run so that high is always good.
 - Each pick needs a case (why he fits this request) and a concern (what the numbers or the data leave open).
-- Values are EA FC 26 estimates, not transfer fees. The data has no video, injuries, wages demands or character.
+- value_m is a Transfermarkt market value, which is an estimate and not a transfer fee. contract_end is the year his \
+contract runs out. club_now is set if he has changed club since. The data has no video, injuries, wages demands or character.
 - Plain English, two or three sentences per field. State what the numbers show, not what they prove.
 
 Metrics
@@ -96,13 +98,13 @@ class Session:
         for r in res["results"]:
             self.ev.add(r)
         if brief.like_player is not None:
-            self.ev.add(self.eng.profile(brief.like_player))
+            self.ev.add(self.eng.profile(brief.like_player, brief.for_club))
         self._log("search_players", brief.model_dump(exclude_defaults=True), f"{res['matching']} matched")
         return res
 
     def profile(self, player_id: int) -> dict:
         try:
-            p = self.eng.profile(player_id)
+            p = self.eng.profile(player_id, self.brief.for_club if self.brief else None)
         except KeyError as e:
             return {"error": e.args[0]}
         self.ev.add(p)
@@ -210,6 +212,24 @@ def scout(text: str, eng: Engine, client=None, use_llm: bool | None = None) -> d
     # Never show a report that failed the check.
     brief = s.brief if s.search_result and s.search_result["results"] else parse(text, eng)
     res = s.search(brief.model_dump())
+    return _result(text, s, "template", template_report(res, brief, s.ev), note, usage)
+
+
+def write_up(brief: Brief, eng: Engine, client=None, use_llm: bool | None = None) -> dict:
+    """Report on a search the person set up themselves. The ranking is the model's, not Claude's."""
+    s = Session(eng)
+    res = s.search(brief.model_dump())
+    if "error" in res:
+        raise KeyError(res["error"])
+    text = (f"Write up the top of this shortlist, in its order. Do not run another search.\nSettings: "
+            f"{brief.model_dump_json(exclude_defaults=True)}\nResults: {json.dumps(res, ensure_ascii=False)}")
+    usage, note = {"input_tokens": 0, "output_tokens": 0}, None
+    if not res["results"]:
+        return _result(text, s, "template", {"summary": "Nobody fits all of the filters.", "picks": []}, None, usage)
+    if has_credentials() or client if use_llm is None else use_llm:
+        note = _run_claude(text, s, client, usage)
+    if s.report:
+        return _result(text, s, "claude", s.report, None, usage)
     return _result(text, s, "template", template_report(res, brief, s.ev), note, usage)
 
 

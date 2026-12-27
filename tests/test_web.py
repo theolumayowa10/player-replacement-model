@@ -31,6 +31,7 @@ def test_javascript_matches_python(eng, tmp_path):
         Brief(like_player=pid, limit=25), Brief(like_player=pid, max_age=23, priorities={"dribbles": 3, "xa": 1}),
         Brief(role="CB", foot="Left", max_value_m=30, min_height_cm=186, priorities={"aerials_won": 2}),
         Brief(role="FB", leagues=["La Liga"], contract_until=2028, exclude_clubs=["Real Madrid"], min_minutes=1500),
+        Brief(like_player=pid, for_club="Arsenal", max_value_m=60, limit=25), Brief(role="CM", for_club="Lens", limit=25, available=True),
     ]
     f = tmp_path / "t.mjs"
     f.write_text(SCRIPT % ((C.WEB / "engine.js").as_uri(), C.WEB / "data.json"))
@@ -42,5 +43,5 @@ def test_javascript_matches_python(eng, tmp_path):
         assert js["matching"] == py["matching"]
         assert [s["left"] for s in js["steps"]] == [s["left"] for s in py["steps"]]
         # Page vectors are rounded, so near-ties may swap. Scores must still line up.
-        assert [r["score"] for r in js["results"]] == pytest.approx([r["score"] for r in py["results"]], abs=0.11)
+        assert [r["score"] for r in js["results"]] == pytest.approx([r["score"] for r in py["results"]], abs=1.0 if b.for_club else 0.11)
     assert got["checks"] == [False, True, True, True, True]

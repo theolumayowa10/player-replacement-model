@@ -37,3 +37,35 @@ def test_model_beats_last_season_in_cross_validation(eng):
     for t, r in eng.projector.report.items():
         assert r["improvement_on_last_season"] > 0, t
         assert 0.75 < r["interval_coverage"] < 0.85, t
+
+
+def test_club_style_leaves_the_player_out(table):
+    from scout import transfers as T
+
+    s = table[table.season == C.LATEST]
+    style = T.ClubStyle(s)
+    one = s[s.n_clubs == 1].iloc[0]
+    changed = s.copy()
+    changed.loc[changed.player_id == one.player_id, "xa"] = 99.0
+    # Role averages move a little, so compare against leaving him in.
+    alone = T.ClubStyle(changed).effect("xa", [one.clubs], [one.player_id])[0]
+    kept = T.ClubStyle(changed).effect("xa", [one.clubs])[0]
+    assert abs(alone - style.effect("xa", [one.clubs], [one.player_id])[0]) < 0.3 < kept
+    assert style.effect("xa", ["Promoted FC"])[0] == 0
+
+
+def test_staying_put_changes_nothing(eng):
+    club = eng.move.clubs[0]
+    here = eng.players[eng.players.clubs == club]
+    # Only the player's own contribution to the club average separates the two.
+    assert eng.move.shift(here, club).abs().max().max() < 1
+    lens, psg = eng.at_club("Lens")[0], eng.at_club("PSG")[0]
+    assert psg.final_third_passes.mean() > lens.final_third_passes.mean()
+
+
+def test_transfer_report(eng):
+    r = eng.transfer_report
+    assert r["moves"] > 150
+    assert r["overall"][r["used"]]["improvement_ci"][0] > 0
+    for t in TARGETS:
+        assert 0.7 < r["targets"][t]["range"]["coverage"] < 0.9, t

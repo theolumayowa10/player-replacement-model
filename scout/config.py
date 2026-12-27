@@ -19,6 +19,20 @@ EA_URL = f"{_MASTER}/clean/sofifa_players.csv"
 # Premier League match data for 2025/26 and the live 2026/27 season. Used only for the forward test.
 FPL_URL = "https://raw.githubusercontent.com/olbauday/FPL-Core-Insights/HEAD/data"
 
+# Transfermarkt values and contracts. The five-league export stopped updating in July 2026.
+TM_URL = "https://pub-e682421888d945d684bcae8890b0ec20.r2.dev/data"
+TM_CONTRACTS_ASOF = "2026-07-06"
+PL_COMMIT = "c7d4475bfa815cacd189ce154aff30e30c6879be"
+PL_URL = f"https://raw.githubusercontent.com/oladeeayo/pl-catalogue/{PL_COMMIT}/data/2026-27"
+OLDEST_VALUE = "2025-12-01"  # older valuations are treated as unknown
+PL_CLUBS = {  # our name -> pl-catalogue name, where they differ
+    "Leeds United": "Leeds", "Manchester City": "Man City", "Manchester Utd": "Man Utd", "Nottingham": "Nott'm Forest",
+    "Tottenham": "Spurs"}
+# FIFA 15 to 22 squad files, for the contract end years of that time.
+FIFA_URL = ("https://raw.githubusercontent.com/eddwebster/football_analytics/"
+            "47cac1ba5c9748b057b7cfa366dd3d7a21d73575/data/fifa/raw")
+TODAY = os.environ.get("SCOUT_TODAY", "2026-12-27")  # contract lengths are counted from here
+
 MODEL = os.environ.get("SCOUT_MODEL", "claude-opus-5-6")
 
 SEASONS = ("2024/25", "2025/26")
