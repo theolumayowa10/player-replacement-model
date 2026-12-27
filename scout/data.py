@@ -34,7 +34,9 @@ def fetch(url: str, path: Path, force: bool = False) -> Path:
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".part")
-    with urllib.request.urlopen(url, timeout=120) as r:
+    # Some hosts refuse urllib's default agent.
+    req = urllib.request.Request(url, headers={"User-Agent": "data-download/1.0"})
+    with urllib.request.urlopen(req, timeout=120) as r:
         tmp.write_bytes(r.read())
     tmp.replace(path)
     return path
