@@ -1,0 +1,66 @@
+{
+  "briefs": {
+    "dev": {
+      "requests": 12,
+      "fully_correct": 12,
+      "field_accuracy": 1.0,
+      "misses": []
+    },
+    "held_out": {
+      "requests": 12,
+      "fully_correct": 7,
+      "field_accuracy": 0.9652777777777778,
+      "misses": [
+        {
+          "request": "Dribbly winger in France or Germany below 22",
+          "wrong": [
+            "max_age"
+          ]
+        },
+        {
+          "request": "Defensive midfielder whose deal runs out in 2027, max fee €15m",
+          "wrong": [
+            "contract_until"
+          ]
+        },
+        {
+          "request": "Target man who wins headers, at least 190cm",
+          "wrong": [
+            "role"
+          ]
+        },
+        {
+          "request": "Attack-minded right wing-back with good delivery",
+          "wrong": [
+            "priorities"
+          ]
+        },
+        {
+          "request": "Deep-lying passer who progresses play, not at Real Madrid",
+          "wrong": [
+            "role"
+          ]
+        }
+      ]
+    }
+  },
+  "grounding": {
+    "valid_reports": 25,
+    "valid_reports_accepted": 25,
+    "broken_reports": 250,
+    "broken_reports_rejected": 250,
+    "by_kind": {
+      "typed decimal": "25/25",
+      "typed percentage": "25/25",
+      "number in words": "25/25",
+      "transfer fee typed": "25/25",
+      "player never looked up": "25/25",
+      "recommends unseen player": "25/25",
+      "statistic never returned": "25/25",
+      "invented statistic": "25/25",
+      "another player's figure": "25/25",
+      "malformed reference": "25/25"
+    },
+    "not_covered": "A true figure used to support a wrong conclusion is not detected."
+  }
+}

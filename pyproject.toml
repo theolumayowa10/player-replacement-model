@@ -1,0 +1,8 @@
+[tool.ruff]
+line-length = 125
+[tool.ruff.lint]
+select = ["E", "F", "B", "I"]
+ignore = ["B905", "E501"]
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

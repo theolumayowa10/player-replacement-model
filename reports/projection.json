@@ -1,0 +1,162 @@
+{
+  "npxg": {
+    "players": 883,
+    "chosen": "Ridge regression",
+    "mae": {
+      "Last season's rate": 0.055120945251781926,
+      "Role average": 0.06647635441855634,
+      "Shrunk to role": 0.05068064682890083,
+      "Ridge regression": 0.04978830861312831,
+      "Gradient boosting": 0.04982451443448066
+    },
+    "improvement_on_last_season": 0.09674428866005758,
+    "improvement_ci": [
+      0.04125086002366997,
+      0.15626271352971174
+    ],
+    "season_to_season_correlation": 0.8386239816543868,
+    "correlation": 0.8719281955816932,
+    "interval_target": 0.8,
+    "interval_coverage": 0.79841449603624
+  },
+  "xa": {
+    "players": 883,
+    "chosen": "Ridge regression",
+    "mae": {
+      "Last season's rate": 0.04810595027936882,
+      "Role average": 0.05251717745113728,
+      "Shrunk to role": 0.042644630794342366,
+      "Ridge regression": 0.04129811788674552,
+      "Gradient boosting": 0.0413843433472789
+    },
+    "improvement_on_last_season": 0.14151747035632256,
+    "improvement_ci": [
+      0.09532722157211278,
+      0.18663234829690087
+    ],
+    "season_to_season_correlation": 0.744568476050634,
+    "correlation": 0.7892327920905022,
+    "interval_target": 0.8,
+    "interval_coverage": 0.8018120045300113
+  },
+  "key_passes": {
+    "players": 883,
+    "chosen": "Gradient boosting",
+    "mae": {
+      "Last season's rate": 0.28822891808403944,
+      "Role average": 0.36435292153483734,
+      "Shrunk to role": 0.2673991347762183,
+      "Ridge regression": 0.2605907032899764,
+      "Gradient boosting": 0.2567496332531134
+    },
+    "improvement_on_last_season": 0.1092162612973746,
+    "improvement_ci": [
+      0.06736915968076486,
+      0.1502952886793511
+    ],
+    "season_to_season_correlation": 0.8249714357094935,
+    "correlation": 0.8433555866452301,
+    "interval_target": 0.8,
+    "interval_coverage": 0.8040770101925255
+  },
+  "dribbles": {
+    "players": 883,
+    "chosen": "Ridge regression",
+    "mae": {
+      "Last season's rate": 0.25002616530998917,
+      "Role average": 0.3306143761660978,
+      "Shrunk to role": 0.22947505009721572,
+      "Ridge regression": 0.22252695043837997,
+      "Gradient boosting": 0.2262825278803875
+    },
+    "improvement_on_last_season": 0.10998534828350837,
+    "improvement_ci": [
+      0.06546984316847224,
+      0.1521614275234662
+    ],
+    "season_to_season_correlation": 0.8579348467317707,
+    "correlation": 0.8576059066061417,
+    "interval_target": 0.8,
+    "interval_coverage": 0.8018120045300113
+  },
+  "final_third_passes": {
+    "players": 883,
+    "chosen": "Shrunk to role",
+    "mae": {
+      "Last season's rate": 1.6290708611703872,
+      "Role average": 2.940467361206993,
+      "Shrunk to role": 1.5979958123993394,
+      "Ridge regression": 1.604235316638329,
+      "Gradient boosting": 1.6509671012713558
+    },
+    "improvement_on_last_season": 0.01907532048588867,
+    "improvement_ci": [
+      0.003903240682386063,
+      0.033735320023608746
+    ],
+    "season_to_season_correlation": 0.8756093869989088,
+    "correlation": 0.8780438914694879,
+    "interval_target": 0.8,
+    "interval_coverage": 0.8029445073612684
+  },
+  "tackles": {
+    "players": 883,
+    "chosen": "Ridge regression",
+    "mae": {
+      "Last season's rate": 0.38939241150416326,
+      "Role average": 0.4577109208201679,
+      "Shrunk to role": 0.3444857518854789,
+      "Ridge regression": 0.33542933212705084,
+      "Gradient boosting": 0.3416314168664837
+    },
+    "improvement_on_last_season": 0.1385827709601769,
+    "improvement_ci": [
+      0.09019694748149747,
+      0.185791369874171
+    ],
+    "season_to_season_correlation": 0.7587720288823814,
+    "correlation": 0.7859930909646071,
+    "interval_target": 0.8,
+    "interval_coverage": 0.797281993204983
+  },
+  "interceptions": {
+    "players": 883,
+    "chosen": "Ridge regression",
+    "mae": {
+      "Last season's rate": 0.2561682950641026,
+      "Role average": 0.2644809799976808,
+      "Shrunk to role": 0.22609330708981076,
+      "Ridge regression": 0.22137773140172035,
+      "Gradient boosting": 0.22506842215542408
+    },
+    "improvement_on_last_season": 0.13581135656805776,
+    "improvement_ci": [
+      0.08953011114668415,
+      0.18006767431421164
+    ],
+    "season_to_season_correlation": 0.7214104087252275,
+    "correlation": 0.7661305917107747,
+    "interval_target": 0.8,
+    "interval_coverage": 0.7927519818799547
+  },
+  "aerials_won": {
+    "players": 883,
+    "chosen": "Ridge regression",
+    "mae": {
+      "Last season's rate": 0.352887293784846,
+      "Role average": 0.5731189085602849,
+      "Shrunk to role": 0.33443217449496093,
+      "Ridge regression": 0.33301872891071643,
+      "Gradient boosting": 0.34432027788043584
+    },
+    "improvement_on_last_season": 0.0563028627668396,
+    "improvement_ci": [
+      0.022220559227647634,
+      0.09238988440404158
+    ],
+    "season_to_season_correlation": 0.8870199111805044,
+    "correlation": 0.8957237067008575,
+    "interval_target": 0.8,
+    "interval_coverage": 0.8018120045300113
+  }
+}

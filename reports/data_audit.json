@@ -1,0 +1,77 @@
+{
+  "rows_in": 5693,
+  "outfield_rows": 5287,
+  "stints_900_minutes": 2913,
+  "stints_900_minutes_without_sofascore": 95,
+  "xg_fallback": {
+    "rows_filled": 184,
+    "npxg_correlation": 0.9887609691052481,
+    "xa_correlation": 0.9272243248513947
+  },
+  "player_seasons": 4772,
+  "multi_club_player_seasons": 284,
+  "dropped_sources_disagree": 13,
+  "player_seasons_900_minutes": 2779,
+  "ea_join": {
+    "players": 1896,
+    "matched": 1504,
+    "shared_records_dropped": 0,
+    "published_join_disagreed": 16,
+    "published_join_not_confirmed": 78
+  },
+  "roles": {
+    "listed": 2373,
+    "inferred": 406,
+    "out_of_fold_accuracy": 0.8487147071217868,
+    "majority_class_accuracy": 0.24863042562157606,
+    "labels": [
+      "CB",
+      "FB",
+      "CM",
+      "AM",
+      "ST"
+    ],
+    "confusion": [
+      [
+        521,
+        21,
+        25,
+        0,
+        2
+      ],
+      [
+        22,
+        341,
+        11,
+        20,
+        0
+      ],
+      [
+        26,
+        16,
+        424,
+        46,
+        4
+      ],
+      [
+        0,
+        35,
+        54,
+        472,
+        29
+      ],
+      [
+        0,
+        0,
+        7,
+        41,
+        256
+      ]
+    ]
+  },
+  "by_season": {
+    "2025/26": 1396,
+    "2024/25": 1383
+  },
+  "in_both_seasons": 883
+}

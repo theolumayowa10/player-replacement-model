@@ -1,0 +1,93 @@
+{
+  "gameweeks": 17,
+  "players": 114,
+  "minimum_minutes": 900,
+  "provider_check_players": 294,
+  "targets": {
+    "npxg": {
+      "model": "Ridge regression",
+      "provider_agreement": 0.9839009791363215,
+      "provider_factor": 1.1100802523094964,
+      "mae": 0.05061168867203909,
+      "mae_last_season": 0.058941062066337126,
+      "improvement_on_last_season": 0.14131698856942007,
+      "improvement_ci": [
+        0.02812356213018305,
+        0.2519500340479844
+      ],
+      "bias": -0.023019504425302963,
+      "correlation": 0.907546502193553,
+      "correlation_last_season": 0.8695854791953903,
+      "interval_coverage": 0.7807017543859649
+    },
+    "xa": {
+      "model": "Ridge regression",
+      "provider_agreement": 0.9265293985726876,
+      "provider_factor": 1.2065881935903149,
+      "mae": 0.03704255340595723,
+      "mae_last_season": 0.04217879029531566,
+      "improvement_on_last_season": 0.12177297768373495,
+      "improvement_ci": [
+        -0.01331971993600061,
+        0.2635047755811445
+      ],
+      "bias": -0.015000564911626034,
+      "correlation": 0.8385615701411749,
+      "correlation_last_season": 0.7589729336521489,
+      "interval_coverage": 0.8333333333333334
+    },
+    "key_passes": {
+      "model": "Gradient boosting",
+      "provider_agreement": 0.9991242747597959,
+      "provider_factor": 1.0014096407196709,
+      "mae": 0.3052337803725323,
+      "mae_last_season": 0.32722390238561433,
+      "improvement_on_last_season": 0.0672020651693345,
+      "improvement_ci": [
+        -0.007223883482584385,
+        0.13868633639627426
+      ],
+      "bias": -0.16065812537193958,
+      "correlation": 0.8528473414491172,
+      "correlation_last_season": 0.8222324498340573,
+      "interval_coverage": 0.7280701754385965
+    },
+    "interceptions": {
+      "model": "Ridge regression",
+      "provider_agreement": 0.9985638958928686,
+      "provider_factor": 0.9964182394052635,
+      "mae": 0.2513439256165683,
+      "mae_last_season": 0.26169706273891874,
+      "improvement_on_last_season": 0.03956153353039056,
+      "improvement_ci": [
+        -0.08861251328962141,
+        0.1538085072516885
+      ],
+      "bias": -0.06266113283365188,
+      "correlation": 0.7659663451954473,
+      "correlation_last_season": 0.7366867060137804,
+      "interval_coverage": 0.7456140350877193
+    },
+    "aerials_won": {
+      "model": "Ridge regression",
+      "provider_agreement": 0.9988142745075681,
+      "provider_factor": 1.0143855726071558,
+      "mae": 0.43413023730350314,
+      "mae_last_season": 0.42947629083053324,
+      "improvement_on_last_season": -0.010836329204506428,
+      "improvement_ci": [
+        -0.09670262314068839,
+        0.07809475686612037
+      ],
+      "bias": 0.10235742839891444,
+      "correlation": 0.884433988294298,
+      "correlation_last_season": 0.8849052832027023,
+      "interval_coverage": 0.6929824561403509
+    }
+  },
+  "not_testable": {
+    "dribbles": "The 2026/27 source does not fill in this statistic.",
+    "final_third_passes": "The two providers count it differently (2025/26 correlation 0.37).",
+    "tackles": "The 2026/27 source does not fill in this statistic."
+  }
+}
