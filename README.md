@@ -25,7 +25,7 @@ Players who sign an extension gain about 39% in value that year against similar 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m scout build                                # downloads about 130 MB, trains and tests: a few minutes
+python -m scout build                                # downloads about 130 MB, trains and tests: about a minute
 uvicorn scout.api:app                                # open http://localhost:8000
 ```
 
